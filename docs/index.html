@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>BC / AePS Agent Till &amp; Commission · Open MSME</title>
+<meta name="description" content="A free, single-binary till for a Banking Correspondent / AePS counter in India. Tracks the e-value float and the cash drawer as two balances replayed from an append-only log, warns before the float runs out, snapshots commission per service at the rate in force, and closes the day with a cash-versus-wallet tally that refuses to call an uncounted day balanced.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> BC / AePS Agent Till <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · Banking Correspondent points · India</p>
+    <h1>Two balances, moving in opposite directions, all day</h1>
+    <p class="lede">The shop that doubles as a BC point runs two tills at once. A cash-out pays the customer out of the drawer and credits the e-value float; a deposit does exactly the reverse. By four in the afternoon the float is dry, the drawer is full of somebody else's money, and nobody can say what the day actually earned. This is a till for that counter: both balances replayed from an append-only log, a warning before the float runs out, commission snapshotted at the rate in force, and a day close that refuses to call an uncounted day balanced.</p>
+    <div class="who">
+      <span class="pill">Village and small-town kiranas running an AePS / BBPS counter</span>
+      <span class="pill reg">RBI Business Correspondent framework · NPCI AePS · BBPS</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <div class="note">
+      <p><strong>This tool cannot confirm that a transaction succeeded.</strong> It makes <strong>no outbound network call of any kind</strong> — not to your BC, not to your sponsor bank, not to NPCI, not to any switch. Everything in it is <em>your own record</em>. A transaction stays <em>pending</em> until you have checked it on your BC portal and said so, and nothing pending is ever shown as settled.</p>
+      <p><strong>It holds no Aadhaar number, no masked Aadhaar and no biometric data</strong>, and it refuses to accept anything that looks like a twelve-digit number in its two free-text notes. The RRN printed on the device receipt is what identifies a transaction in a dispute, and that is what it stores.</p>
+    </div>
+
+    <h2>What it does</h2>
+
+    <p><strong>It models the thing that actually breaks a BC till: two balances moving the opposite way.</strong> Most shop software has one. A BC counter has two, and they are coupled — the e-value float sitting at the switch, and the notes in the drawer. Every customer transaction moves both, in opposite directions:</p>
+
+    <div class="tablewrap">
+      <table class="breakdown">
+        <thead><tr><th>What happened</th><th>Cash drawer</th><th>E-value float</th></tr></thead>
+        <tbody>
+          <tr><td><strong>AePS withdrawal</strong> — the customer takes cash off their own account</td><td>cash <strong>out</strong></td><td>float <strong>credited</strong></td></tr>
+          <tr><td><strong>AePS deposit</strong> — the customer puts cash into their own account</td><td>cash <strong>in</strong></td><td>float <strong>debited</strong></td></tr>
+          <tr><td><strong>DMT send</strong> — the customer sends cash to a beneficiary</td><td>cash <strong>in</strong></td><td>float <strong>debited</strong></td></tr>
+          <tr><td><strong>BBPS bill payment</strong> — the customer pays a bill in cash</td><td>cash <strong>in</strong></td><td>float <strong>debited</strong></td></tr>
+          <tr><td><strong>Float top-up</strong> — you buy e-value</td><td>cash out <em>only if you paid from the drawer</em></td><td>float <strong>credited</strong></td></tr>
+          <tr><td><strong>Float settled out</strong> — e-value back to your bank</td><td>no change</td><td>float <strong>debited</strong></td></tr>
+          <tr><td><strong>Cash brought in / banked</strong></td><td>cash <strong>in</strong> / <strong>out</strong></td><td>no change</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><strong>Neither balance is stored anywhere.</strong> There is no running total in the data file and no column that a bug could leave stale. Both figures are the sum of every entry, replayed in the order the entries were recorded, every time you look at them. The interface shows you that sum broken down kind by kind, so you can see exactly where each number came from.</p>
+
+    <p><strong>Neither balance can go below zero, and the two impossibilities mean different things.</strong> This tool treats them differently on purpose:</p>
+    <ul>
+      <li><strong>E-value float below zero is impossible at the switch.</strong> A transaction with no e-value behind it would have been declined. So an entry that would drive the float negative is <strong>refused</strong>, with the fix named — <em>record the float top-up first, or check the amount</em> — and nothing is written. A float below zero in the data file therefore means the file was edited outside this tool, and the tool says exactly that when it finds one.</li>
+      <li><strong>Cash below zero is a different animal.</strong> The cash really moved. The record of what you actually did has to stand, so the entry is <strong>accepted</strong> and the shortfall is reported as a named reconciliation error against the exact entry where it happened, with what it physically means: a deposit or a top-up that was never written down, or more cash paid out than was recorded coming in. It is never clamped to a comfortable zero, because clamping hides the very thing you need to find.</li>
+    </ul>
+
+    <p><strong>It warns before the float runs out, and says what the warning is built on.</strong> You set your own float floor — the reserve you want to keep. The tool divides the headroom by the average size of the AePS withdrawals <em>you have actually recorded</em> and tells you how many more that covers. If you have recorded no withdrawals yet there is no average to divide by, and it says so rather than inventing one. If you have set no floor, it says that too, rather than staying quiet.</p>
+
+    <p><strong>It snapshots the commission, so a rate change cannot rewrite the past.</strong> Every transaction carries the commission that was computed at the moment it was recorded, with the derivation in words — which rate, which slab, which floor or cap, which GST treatment. Change the rate next month and last month's figures do not move. The tool does not back-fill either: a transaction recorded before you entered a rate carries <em>no commission computed</em> and says so, for ever.</p>
+
+    <p><strong>It closes the day on a count, not on arithmetic.</strong> A day with no physical cash count recorded is <strong>uncounted</strong> — not balanced, not clean, not a tally — and the close refuses to report one on it. When you have counted the notes and read the float off your BC portal, it shows you both variances with their sign and names everything still in the way.</p>
+
+    <h2>A worked example: one morning at a counter</h2>
+
+    <p>Nothing below is seeded by the tool. The rate is what an operator typed in from their own BC's rate sheet; the GST treatment is what they set.</p>
+
+    <pre>Opening
+  cash brought into the drawer                 drawer +20,000    float      0
+  float top-up, paid from your own bank        drawer  20,000    float +30,000
+
+At the counter
+  AePS withdrawal  5,000  RRN-44120            drawer -5,000     float +5,000
+  AePS deposit     2,500  RRN-44121            drawer +2,500     float -2,500
+  BBPS bill pay    1,200  RRN-44122  (+10 fee) drawer +1,210     float -1,200
+
+  Drawer 18,710     Float 31,300     all three transactions PENDING
+
+A customer wants to send 90,000 by DMT
+  REFUSED: that would put the e-value float below zero, which cannot
+  happen at the switch: the float stands at Rs 31,300.00 and this DMT
+  send needs Rs 90,000.00 of it. Record the float top-up first, or
+  check the amount.
+
+The withdrawal is reversed and the customer has gone
+  reversal of entry #3, cash returned: nothing
+    float credit clawed back      float 31,300 -> 26,300
+    the 5,000 in cash did not come back, and the tool names the hole:
+      "cash a reversal never put back: 5,000"
+  The original entry #3 is untouched. The reversal is a NEW entry.
+
+Closing, with no cash count recorded
+  DRAFT - NOT A TALLY
+  2026-12-15 is UNCOUNTED. Nothing here is a tally.
+    - no physical cash count has been recorded for 2026-12-15. A day
+      nobody counted is UNCOUNTED, not balanced.
+    - 3 transaction(s) on this day are still unconfirmed, carrying
+      Rs 27,500.00 of float. This tool cannot ask the switch.</pre>
+
+    <p>The float warning that same morning reads: <em>the float stands at Rs 31,300.00 against the floor of Rs 2,000.00 you set, leaving Rs 29,300.00. Your 1 recorded AePS withdrawal averages Rs 5,000.00 (total divided by count, rounded half up), so the headroom covers about 5 more of that size.</em> Every figure in that sentence is traceable to an entry you made.</p>
+
+    <h2>Who it's for</h2>
+    <p>Village and small-town kiranas, sari-sari-style general stores, mobile-recharge shops and photocopy counters in India that double as a <strong>Banking Correspondent point</strong>: AePS cash-out and cash-in, domestic money transfer, and BBPS bill payment. The counters where the person running the till is also the person serving tea, and where the e-value float is the owner's own working capital.</p>
+    <p>It is for one counter. If you run several, run one copy per counter with its own data file; the arithmetic is per till, because the drawer is.</p>
+
+    <h2>The rules it implements, and the ones it refuses to invent</h2>
+
+    <h3>What is real, and named</h3>
+    <ul>
+      <li>The <strong>Reserve Bank of India's Business Correspondent framework</strong> is what lets a bank deliver banking services through an agent at a place that is not a branch. A BC acts for a bank; the bank remains responsible for what the BC does. That relationship is why this tool treats your e-value float and your drawer as two different things, and why the commission is <em>the bank's or the BC network's to set</em>, not yours and not this tool's.</li>
+      <li><strong>AePS — the Aadhaar Enabled Payment System, operated by NPCI</strong> — is what lets a customer withdraw cash, deposit cash, check a balance or take a mini statement at a BC point using their Aadhaar number and a biometric authentication on the agent's device. It is the reason a cash-out credits your float: the money comes off the customer's own bank account through the switch.</li>
+      <li><strong>BBPS — the Bharat Bill Payment System</strong> — is the integrated bill-payment platform a BC agent pays bills on. In this tool a bill payment is cash into the drawer and e-value out of the float, like any other payment you fund.</li>
+    </ul>
+
+    <h3>What this tool will not state, and why</h3>
+    <p>This is the honest part, and it is most of the point.</p>
+    <ul>
+      <li><strong>No commission rate, slab, floor or cap is shipped.</strong> Not one. Commission at a BC point is set by your BC and your sponsor bank, per service, and it is renegotiated and re-circulated. Two agents in the same district on different networks earn different money for the same transaction. A number here would be wrong for almost everybody and <em>authoritative-looking</em> for all of them. You type in what your rate sheet says, note where it came from and from when, and tick it as checked. Until you do, every earnings figure is stamped <strong>DRAFT</strong> and the day close will not report a clean tally.</li>
+      <li><strong>No GST figure and no GST treatment is shipped.</strong> Whether the commission your BC credits already contains GST or has it added on top, and at what rate, is yours to set from the rules that currently apply to you. The setting is labelled <em>check current rules</em> in the interface, not only in this page.</li>
+      <li><strong>No transaction limits, no per-day caps, no TDS.</strong> This tool asserts no AePS withdrawal limit, no number of transactions a customer may do, and no deduction beyond the GST you configure. Those come from your bank, the scheme and the rules that apply to you.</li>
+      <li><strong>No view on what you may charge a customer.</strong> The tool has a field for a fee you took in cash, because if you took one the drawer will not tally without it. It records it, keeps it strictly apart from the BC's commission, and says nothing at all about whether you were entitled to take it. Check your BC's terms and the scheme rules.</li>
+      <li><strong>No circular numbers.</strong> The three frameworks above are named because they exist and are well documented. This page quotes no circular, master direction or notification number, because a wrong citation is worse than none.</li>
+    </ul>
+
+    <h3>Where the one slab miss matters</h3>
+    <p>Many BC rate sheets pay by slab of transaction amount. You can enter those slabs. An amount that falls <strong>outside every slab you entered</strong> produces a <strong>named miss</strong> — <em>Rs 50.00 is outside every slab you entered for AePS withdrawal (Rs 100.00 to Rs 500.00; Rs 500.01 to Rs 1,000.00). This tool will not guess a commission for an amount your rate sheet does not cover.</em> It never produces a quiet zero, because a zero that really means "no rate covers this" is how an agent comes to believe a service pays nothing.</p>
+
+    <h2>Money, rounding and the register</h2>
+    <ul>
+      <li><strong>Every amount is an integer count of paise.</strong> There is no floating-point number anywhere near money in this tool. The unit is explicit in the data model and in the interface.</li>
+      <li><strong>The rounding rule is stated and tested:</strong> a percentage of an amount is rounded <strong>half up at the paise</strong>. Amounts here are never negative, so half up and half away from zero are the same thing. Addition, subtraction and the floor-and-cap clamps are exact.</li>
+      <li><strong>The register is append-only.</strong> There is no edit path and no delete path — not in the interface, not in the API, not anywhere. A correction is a <em>new entry</em>: a confirmation, a reversal, or a recount that supersedes an earlier count and leaves it visible. A reversal restores the e-value through its own new entry and never touches the original.</li>
+      <li><strong>The recording time is the tool's and the business day is yours.</strong> Writing up this morning's transactions at closing time is the normal case, so the two are separate, clearly-labelled fields. A business day in the future is refused.</li>
+      <li><strong>It is not tamper-evident, and this tool never says it is.</strong> There is no hash chain. Anybody who can read the data file can edit it in a text editor. What is guaranteed is that nothing the tool does ever edits or deletes an entry, and that an inconsistency introduced from outside is reported by name when the log is replayed.</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o bc-aeps-agent-till-commission .
+./bc-aeps-agent-till-commission
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./bc-aeps-agent-till-commission -addr 127.0.0.1:8137 -data ~/till.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Start under <strong>Rates &amp; settings</strong>: enter your commission rates from your BC's rate sheet, set your GST treatment, and set the float floor you want to be warned at. Then record the morning's cash and e-value under <strong>Record something</strong>, and work from there.</p>
+
+    <h2>What the data file holds</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It is written with <strong>owner-only permissions</strong> and written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. Back it up by copying that one file.</p>
+    <p><strong>Anybody who can read that file</strong> — anybody with your login, or with the disk — <strong>can see:</strong> every transaction amount, the business day and recording time of each, the RRN from each device receipt, whatever you typed as a customer note, your commission rates, and your cash and float counts.</p>
+    <p><strong>It holds no Aadhaar number, no masked Aadhaar, no biometric data, no bank account number and no customer phone number</strong>, and there is no field in it that could hold one. The customer note is a free-text field for a first name or a landmark, and the tool refuses anything that looks like a twelve-digit number there or in the general note. Nothing is written to any log file, and no identifier appears in the name of anything you download — the exports are always <code>bc-till-ledger.csv</code> and <code>bc-till-day-close.csv</code>.</p>
+    <p>Nothing else leaves your machine. The interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any bank, BC portal or switch.</p>
+
+    <h2>Exports</h2>
+    <p>Two CSVs: the whole log, and one day's close. <strong>Both use this tool's own working layout.</strong> Neither is a prescribed register, a statutory return or a format any bank, BC or scheme has published, and the first line of every export says so, so a sheet that has travelled away from this tool still carries the warning. Check anything you are asked to file against the form you are asked to file it on. A day close that is not a clean tally is stamped <code>DRAFT - NOT A TALLY</code> at the top with every blocker written out underneath.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not talk to the switch, your BC portal, your sponsor bank, NPCI or anything else. It cannot confirm a transaction and it never pretends to.</li>
+      <li>It does not do the AePS transaction. Your BC's own device and application do that; this is the book beside them.</li>
+      <li>It does not tell you what your commission should be, what you may charge a customer, how much a customer may withdraw, or whether anything you did was permitted.</li>
+      <li>It does not sync between devices. One machine, one data file, one counter.</li>
+      <li>It does not know about anything you did not type in. A transaction you did not record cannot appear, and a wrong amount stays wrong — which is exactly why the day close insists on a physical count.</li>
+    </ul>
+
+    <h2>Other Open MSME tools for a counter that handles money</h2>
+    <p>This one owns the BC agent's e-value float and cash till. Three companions cover the rest of the counter:</p>
+    <pre>Din-Close — the end-of-day cash tally for a kirana or sari-sari drawer
+  https://sreenivas-sadhu-prabhakara.github.io/din-close-daily-cash-tally/
+
+PayMatch — reconciles a UPI / QR Ph / GCash statement against recorded sales
+  https://sreenivas-sadhu-prabhakara.github.io/paymatch-upi-qr-ph-reconciliation/
+
+UPI / QR Ph Collection Board — doorstep collection register for field staff
+  https://sreenivas-sadhu-prabhakara.github.io/upi-qrph-collection-board/</pre>
+    <p>Din-Close tallies the shop's own drawer at closing time; this tool tallies the BC counter's drawer <em>and</em> its e-value wallet, which Din-Close does not know about. PayMatch answers a different question again — whether a digital payment you were told about actually arrived — against a statement you downloaded. All three share the same stance this one takes: a tool that cannot see the money says so.</p>
+
+    <div class="note">
+      <p><strong>This is a book, not a bank.</strong> It records what you did at your counter so you can find the gap at the end of the day. It is not a payment system, it is not connected to one, it submits nothing on your behalf, and it makes nobody compliant with anything.</p>
+      <p>Every commission figure, GST setting and float floor in it is <strong>yours</strong>, typed in from your own BC's rate sheet and the rules that apply to you, and shown as unconfirmed until you say you have checked it. Confirm them with your BC and your sponsor bank before you act on any earnings figure here.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

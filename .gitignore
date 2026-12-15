@@ -1,0 +1,19 @@
+# the built binary
+/bc-aeps-agent-till-commission
+/bc-aeps-agent-till-commission.exe
+
+# the till — these are real transactions over somebody's counter, never commit them
+*-data.json
+*-data.json.tmp-*
+bc-till-ledger.csv
+bc-till-day-close.csv
+
+# scratch space used while building and testing
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

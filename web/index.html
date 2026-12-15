@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>BC / AePS Agent Till &amp; Commission · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> BC / AePS Till <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your till is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Banking Correspondent · AePS · DMT · BBPS · India</p>
+    <h1>Two balances, moving in opposite directions, all day</h1>
+    <p class="lede">A cash-out pays the customer from your drawer and credits your e-value. A deposit does the reverse. Every figure here is replayed from an append-only log — nothing is stored as a total — and nothing is ever shown as settled that this tool could not check.</p>
+    <div class="who">
+      <span class="pill">Kirana and sari-sari counters doubling as a BC point</span>
+      <span class="pill reg">RBI Business Correspondent framework · NPCI AePS · BBPS</span>
+      <span class="pill">Runs on your machine · no network calls</span>
+    </div>
+  </section>
+
+  <div class="bigwarn" id="switch-notice">
+    <strong>This tool cannot confirm anything at the switch.</strong> It makes no network call — not to your BC, not to NPCI, not to any bank. Every transaction here is <em>your own record</em>. A transaction is <em>pending</em> until you have checked it on your BC portal and said so; it is never shown as settled before then.
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="till" aria-pressed="true">The till</button>
+    <button type="button" data-tab="record" aria-pressed="false">Record something</button>
+    <button type="button" data-tab="ledger" aria-pressed="false">The log</button>
+    <button type="button" data-tab="earnings" aria-pressed="false">Commission</button>
+    <button type="button" data-tab="close" aria-pressed="false">Close the day</button>
+    <button type="button" data-tab="data" aria-pressed="false">Rates &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── the till ───────── -->
+  <section class="card panel" id="panel-till">
+    <h2>Where the two balances stand</h2>
+    <div class="balances" id="balances"></div>
+    <div id="runway"></div>
+    <h3 class="sub">Where these two numbers came from</h3>
+    <p class="hint">Nothing in this tool stores a running total. Both balances are the sum of the entries below, replayed in the order they were recorded.</p>
+    <div class="tablewrap">
+      <table class="breakdown" id="basis-table">
+        <thead><tr><th>Entries of this kind</th><th class="num">How many</th><th class="num">Drawer</th><th class="num">E-value float</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="recon"></div>
+  </section>
+
+  <!-- ───────── record ───────── -->
+  <section class="card panel" id="panel-record" hidden>
+    <h2>Record something</h2>
+    <form id="entry-form" autocomplete="off">
+      <div class="field">
+        <label for="e-kind">What happened</label>
+        <select id="e-kind"></select>
+        <p class="hint" id="kind-what"></p>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="e-day">Business day <span class="hint">which day's tally this belongs to</span></label>
+          <div class="inp"><input type="date" id="e-day"></div>
+        </div>
+        <div class="field">
+          <label for="e-occurred">Time of day, in your words <span class="hint">optional, never used in any sum</span></label>
+          <div class="inp"><input type="text" id="e-occurred" maxlength="60" placeholder="about 11 in the morning"></div>
+        </div>
+      </div>
+
+      <div class="row2" id="amount-row">
+        <div class="field">
+          <label for="e-amount" id="amount-label">Amount in rupees</label>
+          <div class="inp"><input type="text" id="e-amount" inputmode="decimal" placeholder="5000.00"></div>
+        </div>
+        <div class="field" id="fee-field">
+          <label for="e-fee">Fee you took from the customer, in cash <span class="hint">leave blank if none</span></label>
+          <div class="inp"><input type="text" id="e-fee" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+      </div>
+
+      <div class="field check" id="funded-field" hidden>
+        <label><input type="checkbox" id="e-funded"> The money for this e-value came out of <strong>this drawer</strong> <span class="hint">leave it clear if you paid from your own bank account</span></label>
+      </div>
+
+      <div class="field" id="ref-field" hidden>
+        <label for="e-ref">Which transaction <span class="hint">the entry number from the log</span></label>
+        <select id="e-ref"></select>
+      </div>
+
+      <div class="field" id="returned-field" hidden>
+        <label for="e-returned">Cash that actually came back, in rupees <span class="hint">often nothing — the switch reverses the bank entry, not the notes</span></label>
+        <div class="inp"><input type="text" id="e-returned" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+
+      <div class="row2" id="refs-row">
+        <div class="field">
+          <label for="e-switchref">RRN or transaction id from the receipt</label>
+          <div class="inp"><input type="text" id="e-switchref" maxlength="60" placeholder="RRN on the slip"></div>
+        </div>
+        <div class="field">
+          <label for="e-customerref">Who it was, in your own words <span class="hint">a first name or a landmark</span></label>
+          <div class="inp"><input type="text" id="e-customerref" maxlength="60" placeholder="Lakshmi, ward 4"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="e-note">Note <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="e-note" maxlength="200"></div>
+      </div>
+
+      <p class="note" id="privacy-note"><strong>Never type an Aadhaar number here.</strong> This tool stores no Aadhaar number, no masked Aadhaar and no biometric data of any kind, and it refuses anything that looks like a twelve-digit number in these two notes. The RRN on the receipt is what identifies a transaction in a dispute.</p>
+
+      <div class="effect" id="effect"></div>
+
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Record it</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── the log ───────── -->
+  <section class="card panel" id="panel-ledger" hidden>
+    <h2>The log, newest first</h2>
+    <p class="hint">Append-only. Nothing here can be edited or deleted — not by you and not by this tool. A correction is a new entry: a confirmation, a reversal, or a recount that supersedes an earlier count.</p>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/ledger.csv">Download the log</a>
+    </div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="ledger-table">
+        <thead>
+          <tr>
+            <th class="num">#</th><th>Business day</th><th>What</th><th class="num">Amount</th>
+            <th class="num">Drawer</th><th class="num">Float</th><th>Status</th>
+            <th class="num">Commission</th><th>Reference</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="ledger-empty" hidden>Nothing recorded yet. Start by putting the morning's cash in the drawer and your e-value top-up in, under <strong>Record something</strong>.</p>
+  </section>
+
+  <!-- ───────── commission ───────── -->
+  <section class="card panel" id="panel-earnings" hidden>
+    <h2>What the counter actually earned</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="earn-from">From</label>
+        <div class="inp"><input type="date" id="earn-from"></div>
+      </div>
+      <div class="field">
+        <label for="earn-to">To</label>
+        <div class="inp"><input type="date" id="earn-to"></div>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="earn-run">Work it out</button></div>
+    <div id="earnings-body"></div>
+  </section>
+
+  <!-- ───────── close the day ───────── -->
+  <section class="card panel" id="panel-close" hidden>
+    <h2>Close the day: cash against wallet</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="close-day">Business day</label>
+        <div class="inp"><input type="date" id="close-day"></div>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="close-run">Show the tally</button>
+          <a class="btn ghost" id="close-export" href="api/day-close.csv">Download it</a>
+        </div>
+      </div>
+    </div>
+    <p class="note">A day with <strong>no physical cash count recorded</strong> is <strong>uncounted</strong>. It is not balanced, it is not clean, and this tool will not report a tally on it. Count the notes, record the total under <strong>Record something</strong> as a physical cash count, then come back.</p>
+    <div id="close-body"></div>
+  </section>
+
+  <!-- ───────── rates and settings ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Rates &amp; settings</h2>
+
+    <div class="bigwarn">
+      <strong>Nothing here is seeded, and nothing here is this tool's figure.</strong> Commission rates are set by your BC and your sponsor bank, per service, and they change. Type in what your own rate sheet says, note where it came from, and tick <em>confirmed</em> only once you have checked it. Until every rate and the GST setting are confirmed, every earnings figure is stamped <strong>DRAFT</strong> and the day close refuses to report a clean tally.
+    </div>
+
+    <h3 class="sub">Commission per service</h3>
+    <div id="rates-list"></div>
+
+    <h3 class="sub">Add or change a rate</h3>
+    <form id="rate-form" autocomplete="off">
+      <div class="field">
+        <label for="r-service">Service</label>
+        <select id="r-service"></select>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="r-flat">Flat per transaction, rupees</label>
+          <div class="inp"><input type="text" id="r-flat" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="r-pct">Percentage of the amount</label>
+          <div class="inp"><input type="text" id="r-pct" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="r-min">Floor, rupees <span class="hint">0 = none</span></label>
+          <div class="inp"><input type="text" id="r-min" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="r-max">Cap, rupees <span class="hint">0 = none</span></label>
+          <div class="inp"><input type="text" id="r-max" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="r-source">Where it came from</label>
+          <div class="inp"><input type="text" id="r-source" maxlength="120" placeholder="BC rate sheet dated ..."></div>
+        </div>
+        <div class="field">
+          <label for="r-from">Effective from</label>
+          <div class="inp"><input type="date" id="r-from"></div>
+        </div>
+      </div>
+      <h4 class="sub2">Slabs by amount <span class="hint">if your rate sheet has them; they replace the flat and percentage above</span></h4>
+      <div id="bands"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="band-add">Add a slab</button>
+      </div>
+      <p class="note">An amount that falls outside every slab you enter produces a <strong>named miss</strong>, not a zero. This tool will never guess a commission for an amount your rate sheet does not cover.</p>
+      <div class="field check">
+        <label><input type="checkbox" id="r-confirmed"> I have checked this against my BC's current rate sheet</label>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save this rate</button></div>
+    </form>
+
+    <h3 class="sub">GST netting</h3>
+    <form id="gst-form" autocomplete="off">
+      <p class="hint">How your commission is treated for GST is yours to set from the rules that currently apply to you. <strong>Check current rules.</strong> This tool asserts no rate and no treatment.</p>
+      <div class="row3">
+        <div class="field">
+          <label for="g-mode">Treatment</label>
+          <select id="g-mode">
+            <option value="">— not set —</option>
+            <option value="inclusive">The commission credited already includes GST</option>
+            <option value="exclusive">GST is charged on top of the commission</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="g-rate">GST rate, per cent</label>
+          <div class="inp"><input type="text" id="g-rate" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="g-source">What you checked it against</label>
+          <div class="inp"><input type="text" id="g-source" maxlength="120"></div>
+        </div>
+      </div>
+      <div class="field check">
+        <label><input type="checkbox" id="g-confirmed"> I have checked the current rules</label>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save GST setting</button></div>
+    </form>
+
+    <h3 class="sub">The counter</h3>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="s-label">What you call this counter</label>
+          <div class="inp"><input type="text" id="s-label" maxlength="80" placeholder="Ward 4 kirana"></div>
+        </div>
+        <div class="field">
+          <label for="s-floor">Float floor, rupees <span class="hint">the e-value reserve you want to keep</span></label>
+          <div class="inp"><input type="text" id="s-floor" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+      </div>
+      <p class="note">This tool ships no float floor. Until you set one, nothing here warns you before the e-value runs out — it will say so rather than stay quiet.</p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save</button></div>
+    </form>
+
+    <h3 class="sub">What this data file holds, and what it would expose</h3>
+    <div class="note">
+      <p>One JSON file on this machine, at the path shown in the header, written so that <strong>only the account that owns it can read it</strong>. Anybody who can read that file — anybody with your login, or with the disk — can see: every transaction amount, the business day and recording time of each, the RRN from each receipt, whatever you typed as a customer note, your commission rates, and your cash and float counts.</p>
+      <p>It holds <strong>no Aadhaar number, no masked Aadhaar, no biometric data, no bank account number and no customer phone number</strong>, and there is no field here that could hold one. Nothing is written to any log file, and no identifier appears in the name of anything you download.</p>
+      <p>The file is <strong>not tamper-evident</strong> and this tool does not claim it is. There is no hash chain. What the tool guarantees is that nothing <em>it</em> does ever edits or deletes an entry, and that an inconsistency introduced from outside is reported by name when the log is replayed.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

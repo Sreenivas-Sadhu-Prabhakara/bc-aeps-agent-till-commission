@@ -1,0 +1,121 @@
+/* BC / AePS Agent Till — the few components the shared kit does not carry: the
+   two-balance strip, the status chips, the float warning, the derivation table
+   and the day-close verdict. Everything is built from the kit's own tokens so
+   light and dark both work without a second set of colours. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: .98rem; }
+.panel h4.sub2 { margin: 20px 0 6px; font-size: .88rem; color: var(--ink-2); }
+.panel p.hint, .field .hint { font-size: .85rem; color: var(--ink-3); font-weight: 400; }
+.panel > p.hint { max-width: 74ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.field.check label { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; font-size: .9rem; }
+.field.check input { margin-top: 3px; flex: none; }
+
+/* the standing warning about what this tool cannot do */
+.bigwarn { border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+  border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 7%, var(--surface-2));
+  border-radius: var(--radius); padding: 12px 16px; margin: 20px 0; font-size: .88rem; color: var(--ink-2); }
+.bigwarn strong { color: var(--ink); }
+
+/* the two balances, side by side and pointedly opposite */
+.balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.bal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 14px 16px; }
+.bal .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.bal .n { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: 2px 0; }
+.bal .d { font-size: .8rem; color: var(--ink-3); }
+.bal.cash { border-left: 3px solid var(--tool); }
+.bal.float { border-left: 3px solid var(--accent); }
+.bal.neg { border-left-color: var(--bad); }
+.bal.neg .n { color: var(--bad); }
+.bal.sub-bal { background: var(--surface); }
+.bal.sub-bal .n { font-size: 1.2rem; }
+
+/* status chip */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono);
+  font-size: .72rem; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.chip.green::before { background: var(--ok); }
+
+/* the float runway box */
+.runway { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2);
+  padding: 12px 16px; margin: 0 0 18px; font-size: .9rem; }
+.runway.warn { border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface-2)); }
+.runway.ok { border-left: 3px solid var(--ok); }
+.runway .head { font-weight: 700; margin-bottom: 4px; }
+.runway .basis { font-size: .82rem; color: var(--ink-3); }
+
+/* a named reconciliation error */
+.recon { border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); border-left: 3px solid var(--bad);
+  border-radius: var(--radius); background: color-mix(in srgb, var(--bad) 6%, var(--surface-2));
+  padding: 12px 16px; margin: 12px 0; font-size: .88rem; }
+.recon .code { font-family: var(--mono); font-size: .7rem; color: var(--bad); text-transform: uppercase; letter-spacing: .05em; }
+.recon .msg { font-weight: 700; margin: 2px 0 4px; }
+.recon .mean { color: var(--ink-2); }
+
+/* tables */
+.tablewrap { overflow-x: auto; }
+table.board { min-width: 900px; }
+table.breakdown td.num, table.breakdown th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.board td.mono { font-family: var(--mono); font-size: .78rem; }
+table.board td .sub2 { display: block; font-size: .74rem; color: var(--ink-3); }
+table.board tr.reversed td { background: color-mix(in srgb, var(--bad) 6%, transparent); }
+table.board tr.reversed td.what { text-decoration: line-through; text-decoration-color: var(--bad); }
+table.board td.acts { white-space: nowrap; }
+table.board button { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 9px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+table.board button:hover { color: var(--ink); border-color: var(--ink-3); }
+table.board button.danger:hover { color: var(--bad); border-color: var(--bad); }
+
+/* the live "what this will do to the two balances" box under the form */
+.effect { border: 1px dashed var(--line-2); border-radius: var(--radius); background: var(--surface-2);
+  padding: 12px 16px; margin: 16px 0; font-size: .88rem; color: var(--ink-2); }
+.effect .pair { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 6px; font-family: var(--mono); font-size: .84rem; }
+.effect .up { color: var(--ok); }
+.effect .down { color: var(--bad); }
+
+/* the day-close verdict */
+.verdict { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 18px 0; }
+.verdict.clean { border-left: 3px solid var(--ok); background: color-mix(in srgb, var(--ok) 6%, var(--surface-2)); }
+.verdict.draft { border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface-2)); }
+.verdict h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.verdict .stamp { display: inline-block; font-family: var(--mono); font-size: .7rem; letter-spacing: .08em;
+  text-transform: uppercase; padding: 3px 9px; border-radius: 5px; margin-bottom: 8px; }
+.verdict.clean .stamp { color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line)); }
+.verdict.draft .stamp { color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.blockers { margin: 10px 0 0; padding-left: 20px; font-size: .88rem; color: var(--ink-2); }
+.blockers li { margin: 5px 0; }
+
+/* rate cards */
+.ratecard { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2);
+  padding: 12px 16px; margin: 0 0 10px; font-size: .88rem; }
+.ratecard .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ratecard .name { font-weight: 700; }
+.ratecard .detail { font-family: var(--mono); font-size: .8rem; color: var(--ink-2); margin-top: 4px; }
+.ratecard .src { font-size: .8rem; color: var(--ink-3); margin-top: 3px; }
+.ratecard.unset { border-left: 3px solid var(--bad); }
+.ratecard.unconfirmed { border-left: 3px solid var(--warn); }
+.ratecard.confirmed { border-left: 3px solid var(--ok); }
+
+.bandrow { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px; align-items: end; margin: 0 0 8px; }
+.bandrow .field { margin: 0; }
+.bandrow button { font: inherit; font-size: .78rem; cursor: pointer; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .row3, .bandrow { grid-template-columns: 1fr; }
+}
